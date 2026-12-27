@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#1B4332" />
+  <title>吳雄志老師中醫臨床互動知識庫</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div>
+          <h1 class="brand-title serif">
+            <span class="brand-seal">吳</span>
+            <span>吳雄志中醫臨床知識庫</span>
+          </h1>
+          <div class="brand-sub">《吳述中醫方劑學》《中藥藥理學》《中藥藥證學》雙向臨床速查系統</div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="btnFavs" title="我的收藏">★ 收藏 <span class="badge-count" id="favCount">0</span></button>
+          <button class="icon-btn" id="btnCompare" title="並排比較">⚖ 比較 <span class="badge-count" id="cmpCount">0</span></button>
+          <button class="icon-btn" id="btnAudit" title="資料統計與待核清單">📋 驗收</button>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <div class="search-input-box">
+          <span class="search-icon">🔍</span>
+          <input id="searchInput" type="search" autocomplete="off"
+            placeholder="輸入症狀、病名、方名或藥名（空格分隔多症狀，如：發熱 惡寒 咳嗽）" />
+          <button id="clearSearch" class="clear-btn" aria-label="清除搜尋">✕</button>
+        </div>
+      </div>
+
+      <div class="multi-chips" id="activeTermsBar"></div>
+      <div class="synonym-banner" id="synonymBanner"></div>
+
+      <div class="search-hint-row">
+        <span>支援多症狀聯合反查、同義詞／俗稱（如：胃食道逆流、失眠、拉肚子）及簡繁容錯</span>
+        <span id="recentWrap"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Category Tabs -->
+    <nav class="tabs-scroll" id="mainTabs" role="tablist">
+      <button class="tab-btn active" data-tab="all">全部 <span class="cnt" id="cnt-all">0</span></button>
+      <button class="tab-btn" data-tab="formulas">方劑與治法 <span class="cnt" id="cnt-formulas">0</span></button>
+      <button class="tab-btn" data-tab="herbs">單味藥證・藥理 <span class="cnt" id="cnt-herbs">0</span></button>
+      <button class="tab-btn" data-tab="concepts">辨證與臨床情境 <span class="cnt" id="cnt-concepts">0</span></button>
+      <button class="tab-btn" data-tab="cases">臨床病例 <span class="cnt" id="cnt-cases">0</span></button>
+      <button class="tab-btn" data-tab="chapters">章節摘要 <span class="cnt" id="cnt-chapters">0</span></button>
+      <button class="tab-btn" data-tab="fulltext">原書全文檢索 <span class="cnt" id="cnt-fulltext">588頁</span></button>
+    </nav>
+
+    <!-- Six Meridian Filters -->
+    <div class="filter-bar" id="meridianBar">
+      <button class="meridian-pill active" data-meridian="ALL">全部六經</button>
+      <button class="meridian-pill" data-meridian="太陽">太陽</button>
+      <button class="meridian-pill" data-meridian="少陽">少陽</button>
+      <button class="meridian-pill" data-meridian="陽明">陽明</button>
+      <button class="meridian-pill" data-meridian="太陰">太陰</button>
+      <button class="meridian-pill" data-meridian="少陰">少陰</button>
+      <button class="meridian-pill" data-meridian="厥陰">厥陰</button>
+      <button class="meridian-pill" data-meridian="OTHER">總論／現代藥理</button>
+    </div>
+
+    <!-- Quick Reverse Lookup Panel -->
+    <section class="quick-panel">
+      <div class="quick-panel-head">
+        <div class="quick-toggle-group">
+          <button class="quick-toggle" data-qpanel="symptoms">🩺 多症狀反查</button>
+          <button class="quick-toggle" data-qpanel="diseases">🏥 疾病反查</button>
+          <button class="quick-toggle" data-qpanel="recent">🕘 最近查詢</button>
+        </div>
+        <div style="font-size:0.78rem;color:var(--ink-muted);">點選多個標籤可組合搜尋</div>
+      </div>
+      <div class="quick-chips-body hidden" id="quickChipsBody"></div>
+    </section>
+
+    <div class="result-status" id="resultStatus"></div>
+    <section class="cards-grid" id="resultsGrid"></section>
+  </main>
+
+  <!-- Floating Compare Drawer Trigger -->
+  <div class="floating-compare" id="floatingCompare">
+    <span id="floatingCompareText">已選 0 項比較</span>
+    <button id="openCompareNow">立即並排比較</button>
+    <button class="clear-cmp" id="clearCompareNow">清空</button>
+  </div>
+
+  <!-- Detail / Compare / Page Viewer / Audit Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="modalTitle" class="serif">詳情</h2>
+        <button class="modal-close" id="modalClose" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="data_db.js"></script>
+  <script src="data_pages.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
