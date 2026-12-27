@@ -86,6 +86,7 @@
   const state = {
     tab: 'all',
     meridian: 'ALL',
+    book: 'ALL',
     query: '',
     chipTerms: [],
     onlyFavs: false,
@@ -217,12 +218,21 @@
     return m.includes(state.meridian);
   }
 
+  function matchesBook(entry) {
+    if (state.book === 'ALL') return true;
+    const item = entry.item;
+    if (entry.kind === 'chapter') return item.book_title === state.book;
+    if (entry.kind === 'case') return (item.source || '').includes(state.book);
+    return (item.sources || []).some(s => (s.book || '') === state.book);
+  }
+
   function scoreRecord(entry, rawTerms, expandedGroups) {
     const item = entry.item;
     if (state.onlyFavs) {
       const fk = `${entry.kind}:${item.id || item.section_id}`;
       if (!state.favs.has(fk)) return null;
     }
+    if (!matchesBook(entry)) return null;
     if (entry.kind !== 'chapter' && !matchesMeridian(item.meridian)) return null;
     if (!rawTerms.length) return { entry, score: 1, matchedCount: 0, matchedTerms: [] };
 
@@ -270,7 +280,7 @@
   function searchFullText(rawTerms, expandedGroups) {
     if (!PAGES) return [];
     const results = [];
-    const bookIds = ['fangji', 'yaoli', 'yaozheng'];
+    const bookIds = Object.keys(PAGES).filter(bid => state.book === 'ALL' || PAGES[bid].title === state.book);
     for (const bid of bookIds) {
       const book = PAGES[bid];
       for (const p of book.pages) {
@@ -633,15 +643,19 @@
       floatCmp.classList.remove('visible');
     }
 
+    const totalPages = PAGES ? Object.values(PAGES).reduce((s, b) => s + (b.page_count || 0), 0) : 0;
+    const ftCnt = document.getElementById('cnt-fulltext');
+    if (ftCnt && totalPages) ftCnt.textContent = `${totalPages}頁`;
+
     const grid = document.getElementById('resultsGrid');
     const status = document.getElementById('resultStatus');
     let html = '';
 
     if (state.tab === 'fulltext') {
       const hits = searchFullText(rawTerms, expandedGroups);
-      status.innerHTML = `<span>原書全文檢索：共命中 <strong>${hits.length}</strong> 頁（涵蓋 3 本著作共 588 頁）</span>`;
+      status.innerHTML = `<span>原書全文檢索：共命中 <strong>${hits.length}</strong> 頁（涵蓋 ${Object.keys(PAGES || {}).length} 本著作共 ${totalPages} 頁）</span>`;
       if (!hits.length) {
-        html = `<div class="empty-state">原書 588 頁中找不到「${esc(rawTerms.join(' '))}」，請嘗試更換關鍵字。</div>`;
+        html = `<div class="empty-state">原書 ${totalPages} 頁中找不到「${esc(rawTerms.join(' '))}」，請嘗試更換關鍵字。</div>`;
       } else {
         html = hits.slice(0, state.pageLimit).map(h => renderFullTextCard(h, expandedGroups)).join('');
         if (hits.length > state.pageLimit) {
@@ -660,12 +674,13 @@
 
       const filterLabel = [
         state.onlyFavs ? '★僅顯示收藏' : '',
+        state.book !== 'ALL' ? `書籍：${state.book}` : '',
         state.meridian !== 'ALL' ? `六經：${state.meridian === 'OTHER' ? '總論／現代藥理' : state.meridian}` : '',
         rawTerms.length ? `搜尋：${rawTerms.join(' ＋ ')}` : ''
       ].filter(Boolean).join(' ｜ ');
 
       status.innerHTML = `<span>共 <strong>${list.length}</strong> 筆結果 ${filterLabel ? `（${esc(filterLabel)}）` : ''}</span>`
-        + (rawTerms.length ? `<button class="src-btn" id="jumpFulltextBtn">改查 588 頁原書全文 →</button>` : '');
+        + (rawTerms.length ? `<button class="src-btn" id="jumpFulltextBtn">改查 ${totalPages} 頁原書全文 →</button>` : '');
 
       if (!list.length) {
         html = `<div class="empty-state">找不到符合條件的條目。<br><br><button class="detail-btn" id="resetAllBtn">重設篩選條件</button></div>`;
@@ -1044,6 +1059,8 @@
     if (bookNameOrId.includes('方劑')) bid = 'fangji';
     else if (bookNameOrId.includes('藥理')) bid = 'yaoli';
     else if (bookNameOrId.includes('藥證')) bid = 'yaozheng';
+    else if (bookNameOrId.includes('濕熱')) bid = 'shire';
+    else if (bookNameOrId.includes('免疫')) bid = 'mianyi';
     const book = PAGES[bid];
     if (!book) return;
     let pnum = parseInt(String(pdfPageNum).split(/[-–~,，]/)[0], 10);
@@ -1179,7 +1196,16 @@
     if (!btn) return;
     state.meridian = btn.dataset.meridian;
     state.pageLimit = 40;
-    document.querySelectorAll('.meridian-pill').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('#meridianBar .meridian-pill').forEach(b => b.classList.toggle('active', b === btn));
+    render();
+  });
+
+  document.getElementById('bookBar').addEventListener('click', e => {
+    const btn = e.target.closest('.meridian-pill');
+    if (!btn) return;
+    state.book = btn.dataset.book;
+    state.pageLimit = 40;
+    document.querySelectorAll('#bookBar .meridian-pill').forEach(b => b.classList.toggle('active', b === btn));
     render();
   });
 
@@ -1228,9 +1254,11 @@
       clearSearch.classList.remove('visible');
       state.chipTerms = [];
       state.meridian = 'ALL';
+      state.book = 'ALL';
       state.onlyFavs = false;
       document.getElementById('btnFavs').classList.remove('active');
-      document.querySelectorAll('.meridian-pill').forEach(b => b.classList.toggle('active', b.dataset.meridian === 'ALL'));
+      document.querySelectorAll('#meridianBar .meridian-pill').forEach(b => b.classList.toggle('active', b.dataset.meridian === 'ALL'));
+      document.querySelectorAll('#bookBar .meridian-pill').forEach(b => b.classList.toggle('active', b.dataset.book === 'ALL'));
       render();
       return;
     }
